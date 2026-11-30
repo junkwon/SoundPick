@@ -17,3 +17,6 @@ xcuserdata/
 
 # Local Claude Code settings
 .claude/settings.local.json
+
+# Built disk images for handing the app to someone
+dist/
