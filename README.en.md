@@ -9,7 +9,7 @@ A media downloader for macOS. Search for a song or paste a link, and SoundPick s
 > Use it only for content you have the right to download. Following each site's terms of service and copyright law is your responsibility.
 
 <p>
-  <img src="docs/main-light.png" width="49%" alt="SoundPick in light mode: search results on the left, cover with format and tag settings on the right">
+  <img src="docs/main-light.png" width="49%" alt="SoundPick in light mode: search results on the left, the playing video preview with format and tag settings on the right">
   <img src="docs/main-dark.png" width="49%" alt="SoundPick in dark mode">
 </p>
 

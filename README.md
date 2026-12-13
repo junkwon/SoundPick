@@ -9,7 +9,7 @@ macOS용 미디어 다운로더입니다. 노래를 검색하거나 링크를 �
 > 받을 권리가 있는 콘텐츠에만 사용하세요. 각 사이트의 이용 약관과 저작권법을 지킬 책임은 사용자에게 있습니다.
 
 <p>
-  <img src="docs/main-light.png" width="49%" alt="밝은 화면의 SoundPick: 왼쪽에 검색 결과, 오른쪽에 커버와 형식·태그 설정">
+  <img src="docs/main-light.png" width="49%" alt="밝은 화면의 SoundPick: 왼쪽에 검색 결과, 오른쪽에 재생 중인 영상 미리보기와 형식·태그 설정">
   <img src="docs/main-dark.png" width="49%" alt="어두운 화면의 SoundPick">
 </p>
 
