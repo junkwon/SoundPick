@@ -1,5 +1,7 @@
 import SwiftUI
 import AVFoundation
+import AVKit
+import Combine
 
 /// The round play / pause button drawn over the cover or the video frame.
 struct PreviewButton: View {
@@ -89,6 +91,18 @@ struct PreviewBar: View {
                         .font(Theme.meta)
                         .padding(10)
                     }
+                    if video {
+                        Button { FullScreenVideo.shared.show(preview) } label: {
+                            Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Theme.accent)
+                                .frame(width: 24, height: 24)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(preview.state == .loading)
+                        .help("Watch the preview full screen (Esc to leave)")
+                        .accessibilityLabel("Full screen")
+                    }
                     Button { model.stopPreview() } label: {
                         Image(systemName: "stop.fill").font(.system(size: 13))
                             .foregroundStyle(Theme.accent)
@@ -161,5 +175,76 @@ struct VideoPreviewFrame: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: Theme.coverRadius))
             .overlay(RoundedRectangle(cornerRadius: Theme.coverRadius).strokeBorder(.primary.opacity(0.08)))
+    }
+}
+
+/// Shows the video preview full screen in a window of its own, with the
+/// system's playback controls. It plays the same `AVPlayer`, so leaving full
+/// screen goes on from where it was. The window closes when full screen ends
+/// or the preview stops.
+@MainActor
+final class FullScreenVideo: NSObject, NSWindowDelegate {
+    static let shared = FullScreenVideo()
+
+    private var window: NSWindow?
+    private var stateWatch: AnyCancellable?
+
+    /// A window that leaves full screen on Esc.
+    private final class Window: NSWindow {
+        override func cancelOperation(_ sender: Any?) {
+            if styleMask.contains(.fullScreen) { toggleFullScreen(nil) } else { close() }
+        }
+        override var canBecomeKey: Bool { true }
+    }
+
+    func show(_ preview: PreviewPlayer) {
+        guard window == nil else { return }
+        let screen = NSApp.keyWindow?.screen ?? NSScreen.main
+        let frame = screen?.frame ?? NSRect(x: 0, y: 0, width: 1280, height: 720)
+
+        let view = AVPlayerView()
+        view.player = preview.player
+        view.controlsStyle = .floating
+        view.showsFullScreenToggleButton = false
+        view.videoGravity = .resizeAspect
+
+        let window = Window(contentRect: frame,
+                            styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
+                            backing: .buffered, defer: false)
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.backgroundColor = .black
+        window.collectionBehavior = [.fullScreenPrimary]
+        window.isReleasedWhenClosed = false
+        window.contentView = view
+        window.delegate = self
+        self.window = window
+
+        stateWatch = preview.$state.sink { [weak self] state in
+            if state != .playing, state != .paused { self?.close() }
+        }
+
+        window.makeKeyAndOrderFront(nil)
+        window.toggleFullScreen(nil)
+    }
+
+    private func close() {
+        guard let window else { return }
+        if window.styleMask.contains(.fullScreen) {
+            window.toggleFullScreen(nil)    // closes when the animation ends
+        } else {
+            window.close()
+        }
+    }
+
+    func windowDidExitFullScreen(_ notification: Notification) {
+        window?.close()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        (window?.contentView as? AVPlayerView)?.player = nil
+        window?.delegate = nil
+        window = nil
+        stateWatch = nil
     }
 }

@@ -39,7 +39,26 @@ final class PreviewPlayer: ObservableObject {
         return p
     }()
 
+    init() {
+        // The full-screen window has its own controls that pause and play
+        // the player directly; keep `state` in step with them.
+        rateObserver = player.observe(\.timeControlStatus) { [weak self] player, _ in
+            let status = player.timeControlStatus
+            Task { @MainActor in self?.controlStatusChanged(status) }
+        }
+    }
+
+    private func controlStatusChanged(_ status: AVPlayer.TimeControlStatus) {
+        guard player.currentItem != nil else { return }
+        switch (state, status) {
+        case (.playing, .paused): state = .paused
+        case (.paused, .playing): state = .playing
+        default: break
+        }
+    }
+
     private var statusObserver: NSKeyValueObservation?
+    private var rateObserver: NSKeyValueObservation?
     private var endObserver: NSObjectProtocol?
     private var timeObserver: Any?
     private var scrubbing = false

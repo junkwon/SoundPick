@@ -22,7 +22,7 @@ The video in the screenshots is *Big Buck Bunny*, an open short film by the Blen
 - **Formats**: MP3 or M4A for audio, MP4 for video (360p to 4K).
 - **Tags and album art**: title, artist, album, year and genre are filled in and can be edited. Album art is found on iTunes for you to pick, or the video thumbnail is used.
 - **Automatic filing**: files are saved as `Artist/Artist - Title.mp3`, and album tracks as `Artist/Album/01 - Title.mp3`.
-- **Preview**: play the audio or a 360p video before downloading.
+- **Preview**: play the audio or a 360p video before downloading. Video can also be watched full screen.
 - **QuickTime compatibility**: an option re-encodes AV1/VP9 video (1440p, 4K) to HEVC.
 - **Organize existing files**: sorts loose files in the download folder into folders by the artist in their tags.
 - **yt-dlp updates itself**: once a day the app looks for a newer version and installs it. No rebuild needed.
