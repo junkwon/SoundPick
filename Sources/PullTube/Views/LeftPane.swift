@@ -237,8 +237,42 @@ private struct ResultsList: View {
                             }
                         Divider().padding(.leading, 100)
                     }
+                    moreRow
                 }
             }
+        }
+    }
+
+    /// The end of a keyword search: loads the next results when it scrolls
+    /// into view.
+    @ViewBuilder private var moreRow: some View {
+        switch model.moreResults {
+        case .none:
+            EmptyView()
+        case .available, .loading:
+            HStack(spacing: Theme.gap) {
+                ProgressView().controlSize(.small)
+                Text("Loading more results…")
+            }
+            .font(Theme.meta)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            // A new identity after each load, so it appears again (and loads
+            // again) if the list still doesn't fill a tall window.
+            .id("more-\(model.results.count)")
+            .onAppear { model.loadMoreResults() }
+        case .failed(let message):
+            VStack(spacing: Theme.gap) {
+                Text("Couldn't load more results. \(message)")
+                    .font(Theme.meta)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Try again") { model.loadMoreResults() }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(12)
         }
     }
 

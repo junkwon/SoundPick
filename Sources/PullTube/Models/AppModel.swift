@@ -22,6 +22,15 @@ final class AppModel: ObservableObject {
 
     @Published var searchState: SearchState = .idle
     @Published var results: [SearchResult] = []
+
+    /// Whether a keyword search has further results, shown at the list's end.
+    enum MoreResults: Equatable { case none, available, loading, failed(String) }
+    @Published private(set) var moreResults: MoreResults = .none
+    /// The keywords and size of the last search, for loading more of it.
+    private var searchQuery = ""
+    private var searchLimit = 0
+    /// The first search stays small so it's quick.
+    private static let firstSearchLimit = 12
     @Published var selectedResultID: String?
     /// Set when the results are the tracks of a playlist or album.
     @Published var playlist: PlaylistInfo?
@@ -644,9 +653,13 @@ final class AppModel: ObservableObject {
         searchRunner = runner
         searchTask = Task {
             do {
-                let found = try await YTDLP.search(query, runner: runner)
+                let limit = Self.firstSearchLimit
+                let (found, hasMore) = try await YTDLP.search(query, limit: limit, runner: runner)
                 guard !Task.isCancelled else { return }
                 results = found
+                searchQuery = query
+                searchLimit = limit
+                moreResults = hasMore ? .available : .none
                 uncheckedIDs = []
                 trackEdits = [:]
                 cancelPrefetch()
@@ -662,7 +675,38 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Adds the next results of the current search to the end of the list.
+    /// yt-dlp can't continue a search, so this repeats it with a higher limit
+    /// and adds what's new. The limit doubles to keep the repeats few.
+    func loadMoreResults() {
+        switch moreResults {
+        case .available, .failed: break
+        case .none, .loading: return
+        }
+        moreResults = .loading
+        let query = searchQuery
+        let limit = max(50, searchLimit * 2)
+        let runner = ProcessRunner()
+        searchRunner = runner
+        searchTask = Task {
+            do {
+                let (found, hasMore) = try await YTDLP.search(query, limit: limit, runner: runner)
+                guard !Task.isCancelled else { return }
+                let known = Set(results.map(\.id))
+                let new = found.filter { !known.contains($0.id) }
+                results += new
+                searchLimit = limit
+                moreResults = hasMore && !new.isEmpty ? .available : .none
+            } catch is CancellationError {
+            } catch {
+                guard !Task.isCancelled else { return }
+                moreResults = .failed(error.localizedDescription)
+            }
+        }
+    }
+
     private func cancelSearch() {
+        moreResults = .none
         searchTask?.cancel()
         searchRunner?.terminate()
         searchTask = nil

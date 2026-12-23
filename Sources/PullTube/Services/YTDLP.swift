@@ -83,7 +83,9 @@ enum YTDLP {
 
     /// Keyword search on YouTube. Fast: returns titles and thumbnails only;
     /// formats are fetched when a result is selected.
-    static func search(_ query: String, limit: Int = 12, runner: ProcessRunner = ProcessRunner()) async throws -> [SearchResult] {
+    /// The top `limit` matches. `hasMore` is false once YouTube returned fewer
+    /// than asked for, which happens after roughly 500 results.
+    static func search(_ query: String, limit: Int, runner: ProcessRunner = ProcessRunner()) async throws -> (results: [SearchResult], hasMore: Bool) {
         let common = await commonSetup()
         let result = try await runner.run(
             executable: Vendored.ytdlp,
@@ -97,7 +99,10 @@ enum YTDLP {
         }
         let json = try JSONSerialization.jsonObject(with: result.stdout) as? [String: Any]
         let entries = json?["entries"] as? [[String: Any]] ?? []
-        return entries.compactMap(SearchResult.init(json:))
+        // Long result lists repeat some videos.
+        var seen = Set<String>()
+        let results = entries.compactMap(SearchResult.init(json:)).filter { seen.insert($0.id).inserted }
+        return (results, entries.count >= limit)
     }
 
     /// Lists a playlist's tracks without fetching each one (a few seconds
